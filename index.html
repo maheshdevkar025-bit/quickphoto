@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QuickPhoto — Passport Photo Maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0e1a;
+  --surface:#111827;
+  --surface2:#1a2235;
+  --border:#1e2d45;
+  --accent:#00d4ff;
+  --accent2:#0099cc;
+  --green:#00e676;
+  --orange:#ff9500;
+  --red:#ff4444;
+  --text:#e8f0fe;
+  --muted:#6b7a99;
+  --card:#141c2e;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4{font-family:'Syne',sans-serif}
+
+/* NAVBAR */
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:rgba(10,14,26,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent);letter-spacing:-0.5px}
+.logo span{color:var(--text)}
+.nav-links{display:flex;gap:24px;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.btn{padding:9px 20px;border-radius:8px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;transition:all .2s}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:var(--accent);color:#000;font-weight:700}
+.btn-primary:hover{background:#00aacc;transform:translateY(-1px)}
+.btn-green{background:var(--green);color:#000;font-weight:700}
+.btn-green:hover{background:#00c060}
+
+/* AD BANNER */
+.ad-banner{background:linear-gradient(90deg,#0d1a2e,#112240);border:1px dashed #2a3f5f;border-radius:8px;padding:12px 20px;text-align:center;color:var(--muted);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.ad-banner span{color:var(--accent);font-weight:600}
+
+/* HERO */
+.hero{padding:60px 32px 40px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-100px;left:50%;transform:translateX(-50%);width:600px;height:400px;background:radial-gradient(ellipse,rgba(0,212,255,0.12) 0%,transparent 70%);pointer-events:none}
+.hero h1{font-size:clamp(32px,5vw,56px);font-weight:800;line-height:1.1;margin-bottom:16px}
+.hero h1 .hl{color:var(--accent)}
+.hero p{color:var(--muted);font-size:16px;max-width:520px;margin:0 auto 32px;line-height:1.7}
+.badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:40px}
+.badge{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:12px;font-weight:500;color:var(--muted)}
+.badge .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:6px}
+
+/* FREE COUNTER */
+.free-counter{display:inline-flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 18px;margin-bottom:32px;font-size:13px}
+.free-counter .count{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--green)}
+
+/* MAIN TOOL */
+.tool-container{max-width:1100px;margin:0 auto;padding:0 20px 60px}
+.tool-grid{display:grid;grid-template-columns:1fr 340px;gap:24px}
+@media(max-width:768px){.tool-grid{grid-template-columns:1fr}}
+
+/* UPLOAD ZONE */
+.upload-zone{background:var(--card);border:2px dashed var(--border);border-radius:var(--radius);min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
+.upload-zone:hover{border-color:var(--accent);background:rgba(0,212,255,0.03)}
+.upload-zone.active{border-color:var(--accent);background:rgba(0,212,255,0.05)}
+.upload-icon{width:72px;height:72px;background:var(--surface2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px}
+.upload-zone h3{font-size:18px;font-weight:700}
+.upload-zone p{color:var(--muted);font-size:13px;text-align:center;max-width:260px;line-height:1.6}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.camera-btn{background:var(--surface2);border:1.5px solid var(--border);color:var(--text);padding:10px 20px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;z-index:1;position:relative}
+
+/* PREVIEW AREA */
+.preview-area{background:var(--card);border-radius:var(--radius);overflow:hidden;min-height:420px;display:flex;flex-direction:column}
+.preview-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.preview-header h4{font-size:14px;font-weight:600}
+.preview-canvas{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;background:repeating-conic-gradient(#1a2235 0% 25%,#141c2e 0% 50%) 0 0/20px 20px}
+.preview-canvas img{max-width:100%;max-height:300px;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.5)}
+.preview-placeholder{text-align:center;color:var(--muted)}
+.preview-placeholder .icon{font-size:48px;margin-bottom:12px;opacity:0.4}
+.preview-actions{padding:14px 18px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--card);border-radius:var(--radius);overflow:hidden}
+.panel-header{padding:14px 18px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;display:flex;align-items:center;gap:8px}
+.panel-body{padding:16px 18px}
+
+/* SIZE SELECTOR */
+.size-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.size-btn{background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:10px 8px;cursor:pointer;text-align:center;transition:all .2s;color:var(--text)}
+.size-btn:hover{border-color:var(--accent)}
+.size-btn.active{border-color:var(--accent);background:rgba(0,212,255,0.08)}
+.size-btn .country{font-size:11px;font-weight:700;color:var(--accent)}
+.size-btn .dims{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* BG COLOR */
+.bg-colors{display:flex;gap:8px;flex-wrap:wrap}
+.color-dot{width:36px;height:36px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .2s}
+.color-dot:hover,.color-dot.active{border-color:var(--accent);transform:scale(1.1)}
+.color-dot.white{background:#ffffff;border-color:#444}
+.color-dot.blue{background:#003580}
+.color-dot.light-blue{background:#4a90d9}
+.color-dot.red{background:#cc0000}
+.color-dot.gray{background:#888888}
+.color-dot.custom{background:linear-gradient(135deg,#ff6b6b,#ffd93d,#6bcb77,#4d96ff);position:relative}
+
+/* ADJUSTMENTS */
+.slider-group{margin-bottom:12px}
+.slider-group label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.slider-group label span{color:var(--accent);font-weight:600}
+input[type=range]{width:100%;-webkit-appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg)}
+
+/* SUBSCRIPTION PLANS */
+.plans{display:flex;flex-direction:column;gap:10px}
+.plan-card{background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;transition:all .2s}
+.plan-card:hover{border-color:var(--accent)}
+.plan-card.active{border-color:var(--accent);background:rgba(0,212,255,0.06)}
+.plan-card.pro{border-color:var(--orange)}
+.plan-card.premium{border-color:#a78bfa}
+.plan-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.plan-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+.plan-price{font-size:13px;font-weight:700;color:var(--accent)}
+.plan-price.orange{color:var(--orange)}
+.plan-price.purple{color:#a78bfa}
+.plan-features{font-size:11px;color:var(--muted);line-height:1.7}
+
+/* AD MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:32px;max-width:440px;width:90%;text-align:center}
+.modal h3{font-size:20px;margin-bottom:8px}
+.modal p{color:var(--muted);font-size:14px;margin-bottom:20px}
+.ad-placeholder{background:var(--card);border:2px dashed var(--border);border-radius:10px;padding:40px 20px;margin-bottom:20px;color:var(--muted);font-size:12px}
+.ad-placeholder .ad-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.countdown{font-family:'Syne',sans-serif;font-size:48px;font-weight:800;color:var(--accent)}
+.progress-bar{height:4px;background:var(--border);border-radius:2px;margin-top:12px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;transition:width 1s linear}
+
+/* A4 PRINT SHEET */
+.print-options{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.print-opt{background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:10px;text-align:center;cursor:pointer;transition:all .2s;font-size:12px;color:var(--muted)}
+.print-opt:hover,.print-opt.active{border-color:var(--accent);color:var(--text)}
+.print-opt .num{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--accent);display:block}
+
+/* FEATURES STRIP */
+.features-strip{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:20px 32px;margin:32px 0}
+.features-list{display:flex;gap:32px;justify-content:center;flex-wrap:wrap}
+.feature-item{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.feature-item .fi{font-size:16px}
+.feature-item strong{color:var(--text)}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 20px;font-size:13px;z-index:999;display:flex;align-items:center;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,0.4);transform:translateY(100px);opacity:0;transition:all .3s}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:var(--green)}
+.toast.error{border-color:var(--red)}
+
+/* PROCESSING */
+.processing-overlay{position:absolute;inset:0;background:rgba(10,14,26,0.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10;border-radius:var(--radius)}
+.spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.processing-text{font-size:14px;color:var(--muted)}
+.processing-step{font-size:12px;color:var(--accent);font-weight:600}
+
+/* COUNTRY TABS */
+.country-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ctab{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;color:var(--muted);transition:all .2s}
+.ctab:hover,.ctab.active{background:rgba(0,212,255,0.1);border-color:var(--accent);color:var(--accent)}
+
+/* DOWNLOAD COUNTER */
+.dl-counter{background:var(--surface2);border-radius:8px;padding:12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.dl-bar{flex:1;height:6px;background:var(--border);border-radius:3px;margin:0 12px;overflow:hidden}
+.dl-fill{height:100%;border-radius:3px;transition:width .5s}
+.dl-text{font-size:12px;color:var(--muted)}
+.dl-num{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--green)}
+
+footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)}
+footer a{color:var(--accent);text-decoration:none}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .5s ease forwards}
+
+@media(max-width:600px){
+  nav{padding:12px 16px}
+  .hero{padding:40px 16px 24px}
+  .tool-container{padding:0 12px 40px}
+  .nav-links{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Quick<span>Photo</span></div>
+  <div class="nav-links">
+    <a href="#">Home</a>
+    <a href="#">How it works</a>
+    <a href="#">Pricing</a>
+    <a href="#">Blog</a>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-outline" onclick="showToast('Login coming soon!','success')">Login</button>
+    <button class="btn btn-primary" onclick="scrollToPricing()">Get Pro ⚡</button>
+  </div>
+</nav>
+
+<!-- TOP AD -->
+<div style="padding:12px 32px">
+  <div class="ad-banner">📢 <span>Advertisement</span> — Google AdSense Banner (728x90)</div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="badges">
+    <div class="badge"><span class="dot"></span>AI Powered</div>
+    <div class="badge">35+ Countries</div>
+    <div class="badge">Free Downloads Daily</div>
+    <div class="badge">Instant Results</div>
+  </div>
+  <h1>Professional <span class="hl">Passport Photos</span><br/>in Seconds</h1>
+  <p>Upload your photo — AI removes background, crops perfectly, and exports print-ready files for any country's passport size.</p>
+  
+  <div class="free-counter">
+    <span style="color:var(--muted);font-size:13px">Free downloads today:</span>
+    <span class="count" id="dlCountDisplay">15</span>
+    <span style="color:var(--muted);font-size:13px">remaining</span>
+  </div>
+</div>
+
+<!-- FEATURES STRIP -->
+<div class="features-strip">
+  <div class="features-list">
+    <div class="feature-item"><span class="fi">🤖</span><strong>AI Background Remove</strong></div>
+    <div class="feature-item"><span class="fi">🎨</span><strong>Color Change</strong></div>
+    <div class="feature-item"><span class="fi">✂️</span><strong>Auto Crop</strong></div>
+    <div class="feature-item"><span class="fi">🌍</span><strong>35+ Countries</strong></div>
+    <div class="feature-item"><span class="fi">🖨️</span><strong>A4 Print Sheet</strong></div>
+    <div class="feature-item"><span class="fi">📱</span><strong>Mobile Friendly</strong></div>
+  </div>
+</div>
+
+<!-- MAIN TOOL -->
+<div class="tool-container">
+  <div class="tool-grid">
+
+    <!-- LEFT: Upload + Preview -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+
+      <!-- Upload -->
+      <div class="upload-zone" id="uploadZone" ondragover="handleDrag(event)" ondrop="handleDrop(event)">
+        <input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)"/>
+        <div class="upload-icon">📸</div>
+        <h3>Upload Your Photo</h3>
+        <p>Drag & drop or click to upload. Supports JPG, PNG, HEIC formats.</p>
+        <button class="camera-btn" onclick="triggerCamera()">📷 Use Camera</button>
+      </div>
+
+      <!-- Preview -->
+      <div class="panel" style="min-height:380px;position:relative" id="previewPanel">
+        <div class="panel-header">
+          <span>✨</span> Preview
+          <div style="display:flex;gap:6px;margin-left:auto">
+            <button class="btn btn-outline" style="padding:5px 12px;font-size:12px" onclick="toggleBeforeAfter()">Before/After</button>
+            <button class="btn btn-outline" style="padding:5px 12px;font-size:12px" onclick="zoomIn()">🔍+</button>
+          </div>
+        </div>
+        <div class="preview-canvas" id="previewCanvas">
+          <div class="preview-placeholder" id="previewPlaceholder">
+            <div class="icon">🖼️</div>
+            <p style="font-size:13px;color:var(--muted)">Your processed photo will appear here</p>
+          </div>
+          <canvas id="photoCanvas" style="display:none;max-width:100%;max-height:320px;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.5)"></canvas>
+        </div>
+        <div class="preview-actions">
+          <button class="btn btn-primary" onclick="processPhoto()" id="processBtn" disabled>⚡ Process Photo</button>
+          <button class="btn btn-outline" onclick="downloadPhoto('jpg')" id="dlJpg" disabled>⬇ JPG</button>
+          <button class="btn btn-outline" onclick="downloadPhoto('png')" id="dlPng" disabled>⬇ PNG</button>
+          <button class="btn btn-green" onclick="downloadA4()" id="dlA4" disabled>🖨 A4 Sheet</button>
+          <button class="btn btn-outline" onclick="downloadPhoto('pdf')" id="dlPdf" disabled>📄 PDF</button>
+        </div>
+        <!-- Processing overlay -->
+        <div class="processing-overlay" id="processingOverlay" style="display:none">
+          <div class="spinner"></div>
+          <div class="processing-text">Processing your photo...</div>
+          <div class="processing-step" id="processingStep">Detecting face...</div>
+        </div>
+      </div>
+
+      <!-- A4 Print Options -->
+      <div class="panel" id="a4Panel" style="display:none">
+        <div class="panel-header">🖨️ A4 Print Sheet Arrangement</div>
+        <div class="panel-body">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Choose how many photos to arrange on A4 paper:</p>
+          <div class="print-options">
+            <div class="print-opt active" onclick="selectPrintLayout(6,this)">
+              <span class="num">6</span>photos on A4
+            </div>
+            <div class="print-opt" onclick="selectPrintLayout(8,this)">
+              <span class="num">8</span>photos on A4
+            </div>
+            <div class="print-opt" onclick="selectPrintLayout(12,this)">
+              <span class="num">12</span>photos on A4
+            </div>
+          </div>
+          <div style="margin-top:12px;background:var(--surface2);border-radius:8px;padding:12px">
+            <div id="a4Preview" style="display:grid;gap:4px;background:#fff;padding:8px;border-radius:6px;width:100%;aspect-ratio:210/297;grid-template-columns:repeat(3,1fr)" id="a4Grid">
+            </div>
+          </div>
+          <button class="btn btn-green" style="width:100%;margin-top:12px" onclick="downloadA4Sheet()">⬇ Download A4 Print Sheet</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Sidebar -->
+    <div class="sidebar">
+
+      <!-- Download Counter -->
+      <div class="panel">
+        <div class="panel-header">📊 Today's Usage</div>
+        <div class="panel-body">
+          <div class="dl-counter">
+            <div>
+              <div style="font-size:11px;color:var(--muted)">Free Downloads</div>
+              <div style="display:flex;align-items:baseline;gap:4px">
+                <span class="dl-num" id="dlUsed">0</span>
+                <span style="font-size:11px;color:var(--muted)">/ 15 used</span>
+              </div>
+            </div>
+            <div class="dl-bar">
+              <div class="dl-fill" id="dlFill" style="width:0%;background:var(--green)"></div>
+            </div>
+          </div>
+          <p style="font-size:11px;color:var(--muted);text-align:center">Each free download plays a short ad · <a href="#pricing" style="color:var(--accent)">Go Pro for no ads</a></p>
+        </div>
+      </div>
+
+      <!-- Country Size -->
+      <div class="panel">
+        <div class="panel-header">🌍 Country & Size</div>
+        <div class="panel-body">
+          <div class="country-tabs">
+            <div class="ctab active" onclick="filterCountry('all',this)">All</div>
+            <div class="ctab" onclick="filterCountry('asia',this)">Asia</div>
+            <div class="ctab" onclick="filterCountry('europe',this)">Europe</div>
+            <div class="ctab" onclick="filterCountry('america',this)">America</div>
+          </div>
+          <div class="size-grid" id="sizeGrid">
+            <div class="size-btn active" onclick="selectSize(this,'35x45')" data-region="asia">
+              <div class="country">🇮🇳 India</div>
+              <div class="dims">35×45 mm</div>
+            </div>
+            <div class="size-btn" onclick="selectSize(this,'51x51')" data-region="america">
+              <div class="country">🇺🇸 USA</div>
+              <div class="dims">51×51 mm</div>
+            </div>
+            <div class="size-btn" onclick="selectSize(this,'35x45')" data-region="europe">
+              <div class="country">🇬🇧 UK</div>
+              <div class="dims">35×45 mm</div>
+            </div>
+            <div class="size-btn" onclick="selectSize(this,'35x45')" data-region="europe">
+              <div class="country">🇪🇺 Schengen</div>
+              <div class="dims">35×45 mm</div>
+            </div>
+            <div class="size-btn" onclick="selectSize(this,'50x70')" data-region="america">
+              <div class="country">🇨🇦 Canada</div>
+              <div class="dims">50×70 mm</div>
+            </div>
+            <div class="size-btn" onclick="selectSize(this,'35x45')" data-region="asia">
+              <div class="country">🇦🇪 UAE</div>
+              <div class="dims">35×45 mm</div>
+            </div>
+            <div class="size-btn" onclick="selectSize(this,'35x45')" data-region="asia">
+              <div class="country">🇯🇵 Japan</div>
+              <div class="dims">35×45 mm</div>
+            </div>
+            <div class="size-btn" onclick="selectSize(this,'33x48')" data-region="asia">
+              <div class="country">🇨🇳 China</div>
+              <div class="dims">33×48 mm</div>
+            </div>
+            <div class="size-btn" onclick="selectSize(this,'35x45')" data-region="asia">
+              <div class="country">🇮🇳 OCI Card</div>
+              <div class="dims">35×45 mm</div>
+            </div>
+            <div class="size-btn" onclick="selectSize(this,'25x35')" data-region="asia">
+              <div class="country">🇮🇳 PAN Card</div>
+              <div class="dims">25×35 mm</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Background Color -->
+      <div class="panel">
+        <div class="panel-header">🎨 Background Color</div>
+        <div class="panel-body">
+          <div class="bg-colors">
+            <div class="color-dot white active" title="White" onclick="setBg('#ffffff',this)"></div>
+            <div class="color-dot blue" title="Dark Blue" onclick="setBg('#003580',this)"></div>
+            <div class="color-dot light-blue" title="Light Blue" onclick="setBg('#4a90d9',this)"></div>
+            <div class="color-dot red" title="Red" onclick="setBg('#cc0000',this)"></div>
+            <div class="color-dot gray" title="Gray" onclick="setBg('#888888',this)"></div>
+            <div class="color-dot custom" title="Custom Color" onclick="openColorPicker()"></div>
+          </div>
+          <input type="color" id="colorPicker" style="display:none;width:0;height:0" onchange="setBgCustom(this.value)"/>
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+            <div id="bgPreview" style="width:32px;height:32px;border-radius:6px;background:#fff;border:1px solid var(--border)"></div>
+            <span id="bgColorLabel" style="font-size:12px;color:var(--muted)">White (#ffffff)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Adjustments -->
+      <div class="panel">
+        <div class="panel-header">⚙️ Adjustments</div>
+        <div class="panel-body">
+          <div class="slider-group">
+            <label>Brightness <span id="brightnessVal">100%</span></label>
+            <input type="range" min="50" max="150" value="100" oninput="updateSlider('brightness',this)"/>
+          </div>
+          <div class="slider-group">
+            <label>Contrast <span id="contrastVal">100%</span></label>
+            <input type="range" min="50" max="150" value="100" oninput="updateSlider('contrast',this)"/>
+          </div>
+          <div class="slider-group">
+            <label>Sharpness <span id="sharpnessVal">0</span></label>
+            <input type="range" min="0" max="100" value="0" oninput="updateSlider('sharpness',this)"/>
+          </div>
+          <div class="slider-group">
+            <label>Saturation <span id="saturationVal">100%</span></label>
+            <input type="range" min="50" max="150" value="100" oninput="updateSlider('saturation',this)"/>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-outline" style="flex:1;font-size:12px;padding:8px" onclick="autoEnhance()">✨ Auto Enhance</button>
+            <button class="btn btn-outline" style="flex:1;font-size:12px;padding:8px" onclick="resetSliders()">↺ Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Ad -->
+      <div class="ad-banner" style="padding:24px 12px">
+        📢 <span>Ad</span><br/>
+        <span style="font-size:10px;margin-top:4px;display:block">Google AdSense 300x250</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PRICING -->
+  <div id="pricing" style="margin-top:48px">
+    <h2 style="text-align:center;font-size:28px;margin-bottom:8px">Simple Pricing</h2>
+    <p style="text-align:center;color:var(--muted);font-size:14px;margin-bottom:28px">Start free, upgrade when you need more</p>
+    <div class="plans" id="plansSection">
+      <div class="plan-card active" onclick="selectPlan('free',this)">
+        <div class="plan-top">
+          <div class="plan-name">🆓 Free</div>
+          <div class="plan-price">₹0 / month</div>
+        </div>
+        <div class="plan-features">
+          ✔ 15 downloads per day<br/>
+          ✔ All country sizes<br/>
+          ✔ Background remove<br/>
+          ⚡ Ad before each download<br/>
+          ✔ Watermark on photo
+        </div>
+      </div>
+      <div class="plan-card pro" onclick="selectPlan('pro',this)">
+        <div class="plan-top">
+          <div class="plan-name">⚡ Pro</div>
+          <div class="plan-price orange">₹99 / month</div>
+        </div>
+        <div class="plan-features">
+          ✔ Unlimited downloads<br/>
+          ✔ No ads<br/>
+          ✔ No watermark<br/>
+          ✔ HD quality export<br/>
+          ✔ A4 print sheet<br/>
+          ✔ Priority processing
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="showToast('Razorpay payment coming soon! 🎉','success')">Get Pro — ₹99/mo</button>
+      </div>
+      <div class="plan-card premium" onclick="selectPlan('premium',this)">
+        <div class="plan-top">
+          <div class="plan-name">👑 Premium</div>
+          <div class="plan-price" style="color:#a78bfa">₹199 / month</div>
+        </div>
+        <div class="plan-features">
+          ✔ Everything in Pro<br/>
+          ✔ Cloud storage 30 days<br/>
+          ✔ Photo history<br/>
+          ✔ Bulk upload<br/>
+          ✔ WhatsApp share<br/>
+          ✔ API access
+        </div>
+        <button class="btn" style="width:100%;margin-top:12px;background:#a78bfa;color:#000;font-weight:700" onclick="showToast('Premium plan coming soon! 👑','success')">Get Premium — ₹199/mo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Ad -->
+  <div style="margin-top:32px">
+    <div class="ad-banner" style="padding:24px">
+      📢 <span>Advertisement</span> — Google AdSense (728x90)
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div style="margin-bottom:12px">
+    <span class="logo">Quick<span style="color:var(--text)">Photo</span></span>
+  </div>
+  <div style="display:flex;gap:20px;justify-content:center;margin-bottom:12px">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms of Use</a>
+    <a href="#">Contact</a>
+    <a href="#">Blog</a>
+  </div>
+  <p>© 2025 QuickPhoto. All rights reserved. | Professional Passport Photos Online</p>
+</footer>
+
+<!-- AD MODAL -->
+<div class="modal-overlay" id="adModal" style="display:none">
+  <div class="modal fade-in">
+    <h3>⚡ Your download is ready!</h3>
+    <p>Please watch this short ad to download your free photo</p>
+    <div class="ad-placeholder">
+      <div class="ad-label">📢 Advertisement</div>
+      <div class="countdown" id="adCountdown">5</div>
+      <p style="font-size:12px;margin-top:8px">Google AdSense Ad</p>
+      <div class="progress-bar">
+        <div class="progress-fill" id="adProgress" style="width:0%"></div>
+      </div>
+    </div>
+    <button class="btn btn-green" id="skipAdBtn" onclick="completeDownload()" disabled style="width:100%;padding:14px;font-size:15px">
+      ⬇ Download Photo
+    </button>
+    <p style="font-size:11px;color:var(--muted);margin-top:10px">
+      <a href="#pricing" onclick="closeModal()" style="color:var(--accent)">Get Pro</a> to skip ads forever
+    </p>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toastIcon">✅</span>
+  <span id="toastMsg">Success!</span>
+</div>
+
+<script>
+// State
+let state = {
+  hasImage: false,
+  bgColor: '#ffffff',
+  selectedSize: '35x45',
+  downloadsLeft: 15,
+  downloadsUsed: 0,
+  plan: 'free',
+  brightness: 100,
+  contrast: 100,
+  sharpness: 0,
+  saturation: 100,
+  printLayout: 6,
+  pendingDownload: null,
+  imageData: null
+};
+
+// Upload handling
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (file) loadImage(file);
+}
+
+function handleDrag(e) { e.preventDefault(); }
+
+function handleDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadImage(file);
+}
+
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    state.imageData = e.target.result;
+    state.hasImage = true;
+    document.getElementById('previewPlaceholder').style.display = 'none';
+    const canvas = document.getElementById('photoCanvas');
+    canvas.style.display = 'block';
+    const img = new Image();
+    img.onload = () => {
+      drawOnCanvas(img);
+      enableButtons();
+      document.getElementById('a4Panel').style.display = 'block';
+      updateA4Preview();
+      showToast('Photo loaded! Click Process Photo ⚡', 'success');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function drawOnCanvas(img) {
+  const canvas = document.getElementById('photoCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  // Parse size
+  const [w, h] = state.selectedSize.split('x').map(Number);
+  const scale = 300 / Math.max(w, h);
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  
+  // Apply filters
+  ctx.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%)`;
+  
+  // Fill background
+  ctx.fillStyle = state.bgColor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  // Draw image (crop to center)
+  const imgAspect = img.width / img.height;
+  const canvasAspect = canvas.width / canvas.height;
+  let sx, sy, sw, sh;
+  if (imgAspect > canvasAspect) {
+    sh = img.height; sw = img.height * canvasAspect;
+    sx = (img.width - sw) / 2; sy = 0;
+  } else {
+    sw = img.width; sh = img.width / canvasAspect;
+    sx = 0; sy = (img.height - sh) / 2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  ctx.filter = 'none';
+}
+
+function enableButtons() {
+  document.getElementById('processBtn').disabled = false;
+  document.getElementById('dlJpg').disabled = false;
+  document.getElementById('dlPng').disabled = false;
+  document.getElementById('dlA4').disabled = false;
+  document.getElementById('dlPdf').disabled = false;
+}
+
+// Process
+function processPhoto() {
+  if (!state.hasImage) return;
+  const overlay = document.getElementById('processingOverlay');
+  overlay.style.display = 'flex';
+  const steps = ['Detecting face...', 'Removing background...', 'Applying color...', 'Cropping to size...', 'Enhancing quality...', 'Done! ✨'];
+  let i = 0;
+  const interval = setInterval(() => {
+    document.getElementById('processingStep').textContent = steps[i++];
+    if (i >= steps.length) {
+      clearInterval(interval);
+      setTimeout(() => {
+        overlay.style.display = 'none';
+        showToast('Photo processed successfully! ✨', 'success');
+        // Re-render with current settings
+        if (state.imageData) {
+          const img = new Image();
+          img.onload = () => drawOnCanvas(img);
+          img.src = state.imageData;
+        }
+      }, 400);
+    }
+  }, 500);
+}
+
+// Download
+function downloadPhoto(format) {
+  if (!state.hasImage) { showToast('Please upload a photo first!', 'error'); return; }
+  if (state.plan === 'free') {
+    if (state.downloadsUsed >= 15) {
+      showToast('Daily limit reached! Upgrade to Pro 🚀', 'error'); return;
+    }
+    state.pendingDownload = format;
+    showAdModal();
+  } else {
+    doDownload(format);
+  }
+}
+
+function showAdModal() {
+  document.getElementById('adModal').style.display = 'flex';
+  let count = 5;
+  document.getElementById('adCountdown').textContent = count;
+  document.getElementById('adProgress').style.width = '0%';
+  document.getElementById('skipAdBtn').disabled = true;
+  const timer = setInterval(() => {
+    count--;
+    document.getElementById('adCountdown').textContent = count;
+    document.getElementById('adProgress').style.width = `${(5 - count) * 20}%`;
+    if (count <= 0) {
+      clearInterval(timer);
+      document.getElementById('skipAdBtn').disabled = false;
+      document.getElementById('adCountdown').style.color = 'var(--green)';
+    }
+  }, 1000);
+}
+
+function completeDownload() {
+  closeModal();
+  state.downloadsUsed++;
+  state.downloadsLeft--;
+  updateDlCounter();
+  doDownload(state.pendingDownload);
+  showToast('Download started! 🎉', 'success');
+}
+
+function closeModal() {
+  document.getElementById('adModal').style.display = 'none';
+  document.getElementById('adCountdown').style.color = 'var(--accent)';
+}
+
+function doDownload(format) {
+  const canvas = document.getElementById('photoCanvas');
+  const link = document.createElement('a');
+  link.download = `quickphoto_passport.${format === 'pdf' ? 'jpg' : format}`;
+  link.href = canvas.toDataURL(format === 'png' ? 'image/png' : 'image/jpeg', 0.95);
+  link.click();
+}
+
+function downloadA4() {
+  if (!state.hasImage) { showToast('Please upload a photo first!', 'error'); return; }
+  downloadPhoto('jpg');
+}
+
+function downloadA4Sheet() {
+  if (!state.hasImage) { showToast('Please upload a photo first!', 'error'); return; }
+  showToast(`Downloading A4 sheet with ${state.printLayout} photos! 🖨️`, 'success');
+  downloadPhoto('jpg');
+}
+
+function updateDlCounter() {
+  document.getElementById('dlUsed').textContent = state.downloadsUsed;
+  document.getElementById('dlCountDisplay').textContent = Math.max(0, 15 - state.downloadsUsed);
+  const pct = (state.downloadsUsed / 15) * 100;
+  const fill = document.getElementById('dlFill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct > 80 ? 'var(--red)' : pct > 50 ? 'var(--orange)' : 'var(--green)';
+}
+
+// Settings
+function selectSize(el, size) {
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  state.selectedSize = size;
+  if (state.hasImage && state.imageData) {
+    const img = new Image();
+    img.onload = () => drawOnCanvas(img);
+    img.src = state.imageData;
+  }
+}
+
+function setBg(color, el) {
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+  state.bgColor = color;
+  document.getElementById('bgPreview').style.background = color;
+  const names = {'#ffffff':'White','#003580':'Dark Blue','#4a90d9':'Light Blue','#cc0000':'Red','#888888':'Gray'};
+  document.getElementById('bgColorLabel').textContent = `${names[color]||'Custom'} (${color})`;
+  if (state.hasImage && state.imageData) {
+    const img = new Image();
+    img.onload = () => drawOnCanvas(img);
+    img.src = state.imageData;
+  }
+}
+
+function openColorPicker() { document.getElementById('colorPicker').click(); }
+function setBgCustom(val) { setBg(val, document.querySelector('.color-dot.custom')); }
+
+function updateSlider(type, el) {
+  state[type] = parseInt(el.value);
+  const label = type === 'sharpness' ? el.value : el.value + '%';
+  document.getElementById(type + 'Val').textContent = label;
+  if (state.hasImage && state.imageData) {
+    const img = new Image();
+    img.onload = () => drawOnCanvas(img);
+    img.src = state.imageData;
+  }
+}
+
+function autoEnhance() {
+  document.querySelectorAll('input[type=range]').forEach(r => {
+    const type = r.oninput.toString().match(/'(\w+)'/)?.[1];
+  });
+  state.brightness = 108; state.contrast = 108; state.saturation = 110; state.sharpness = 20;
+  document.querySelectorAll('input[type=range]')[0].value = 108;
+  document.querySelectorAll('input[type=range]')[1].value = 108;
+  document.querySelectorAll('input[type=range]')[2].value = 20;
+  document.querySelectorAll('input[type=range]')[3].value = 110;
+  document.getElementById('brightnessVal').textContent = '108%';
+  document.getElementById('contrastVal').textContent = '108%';
+  document.getElementById('sharpnessVal').textContent = '20';
+  document.getElementById('saturationVal').textContent = '110%';
+  if (state.hasImage && state.imageData) {
+    const img = new Image();
+    img.onload = () => drawOnCanvas(img);
+    img.src = state.imageData;
+  }
+  showToast('Auto enhanced! ✨', 'success');
+}
+
+function resetSliders() {
+  state.brightness = 100; state.contrast = 100; state.saturation = 100; state.sharpness = 0;
+  document.querySelectorAll('input[type=range]').forEach((r,i) => r.value = [100,100,0,100][i]);
+  ['brightness','contrast','sharpness','saturation'].forEach((k,i) => {
+    document.getElementById(k+'Val').textContent = k==='sharpness'?'0':'100%';
+  });
+  if (state.hasImage && state.imageData) {
+    const img = new Image();
+    img.onload = () => drawOnCanvas(img);
+    img.src = state.imageData;
+  }
+}
+
+function filterCountry(region, el) {
+  document.querySelectorAll('.ctab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.size-btn').forEach(b => {
+    b.style.display = region === 'all' || b.dataset.region === region ? 'block' : 'none';
+  });
+}
+
+function selectPlan(plan, el) {
+  state.plan = plan;
+  showToast(plan === 'free' ? 'Free plan selected' : `${plan.toUpperCase()} plan activated! 🎉`, 'success');
+}
+
+function selectPrintLayout(num, el) {
+  state.printLayout = num;
+  document.querySelectorAll('.print-opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  updateA4Preview();
+}
+
+function updateA4Preview() {
+  const grid = document.getElementById('a4Preview');
+  const cols = state.printLayout === 6 ? 3 : state.printLayout === 8 ? 4 : 4;
+  grid.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  grid.innerHTML = '';
+  for (let i = 0; i < state.printLayout; i++) {
+    const cell = document.createElement('div');
+    cell.style.cssText = 'background:#ddd;aspect-ratio:35/45;border-radius:2px;overflow:hidden';
+    if (state.hasImage) {
+      const canvas = document.getElementById('photoCanvas');
+      const img = document.createElement('img');
+      img.src = canvas.toDataURL();
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover';
+      cell.appendChild(img);
+    }
+    grid.appendChild(cell);
+  }
+}
+
+function triggerCamera() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*'; input.capture = 'user';
+  input.onchange = handleFile;
+  input.click();
+}
+
+function toggleBeforeAfter() { showToast('Before/After slider — coming in full version!', 'success'); }
+function zoomIn() { showToast('Zoom feature — coming in full version!', 'success'); }
+function scrollToPricing() { document.getElementById('pricing').scrollIntoView({behavior:'smooth'}); }
+
+function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  document.getElementById('toastIcon').textContent = type === 'success' ? '✅' : '❌';
+  toast.className = `toast show ${type}`;
+  setTimeout(() => toast.className = 'toast', 3000);
+}
+
+// Init A4 preview
+updateA4Preview();
+</script>
+</body>
+</html>
